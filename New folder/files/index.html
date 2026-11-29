@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Half Adder Calculator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>Half Adder Calculator</h1>
+    <p>Set the two input bits, press Calculate, and watch the XOR and AND gates produce the Sum and Carry.</p>
+  </header>
+
+  <div class="workspace">
+    <div class="col">
+      <h2>Inputs</h2>
+      <div class="inputs-grid">
+        <div class="switch-row">
+          <label for="btnA">Input A</label>
+          <button class="bit-toggle" id="btnA" aria-pressed="false" onclick="toggleInput(0)">
+            <span id="textA">LOW</span><span class="bit" id="bitA">0</span>
+          </button>
+        </div>
+        <div class="switch-row">
+          <label for="btnB">Input B</label>
+          <button class="bit-toggle" id="btnB" aria-pressed="false" onclick="toggleInput(1)">
+            <span id="textB">LOW</span><span class="bit" id="bitB">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col circuit-col">
+      <svg viewBox="0 0 400 250" role="img" aria-label="Half adder circuit with an XOR gate for Sum and an AND gate for Carry">
+        <!-- input wires -->
+        <path id="wA1" class="wire" d="M40,80 H90 V62 H168"/>
+        <path id="wA2" class="wire" d="M90,80 V162 H168"/>
+        <path id="wB1" class="wire" d="M40,180 H120 V198 H168"/>
+        <path id="wB2" class="wire" d="M120,180 V98 H168"/>
+        <circle cx="90" cy="80" r="4" fill="var(--ink)"/>
+        <circle cx="120" cy="180" r="4" fill="var(--ink)"/>
+        <!-- gates -->
+        <path id="xorBack" class="wire" style="stroke:var(--ink);stroke-width:2.5" d="M168,45 Q196,80 168,115"/>
+        <path id="xorGate" class="gate" d="M178,45 Q232,45 262,80 Q232,115 178,115 Q206,80 178,45 Z"/>
+        <path id="andGate" class="gate" d="M170,145 H212 A35,35 0 0 1 212,215 H170 Z"/>
+        <text class="gate-label" x="224" y="85">XOR</text>
+        <text class="gate-label" x="206" y="185">AND</text>
+        <!-- output wires -->
+        <path id="wS" class="wire" d="M262,80 H340"/>
+        <path id="wC" class="wire" d="M247,180 H340"/>
+        <!-- pin labels -->
+        <text class="pin" x="14" y="85">A</text>
+        <text class="pin" x="14" y="185">B</text>
+        <text class="pin" x="348" y="85" id="pinS">Sum</text>
+        <text class="pin" x="348" y="185" id="pinC">Carry</text>
+      </svg>
+    </div>
+
+    <div class="col">
+      <h2>Outputs</h2>
+      <div class="out-box" id="sumBox"><span>Sum</span><strong id="sumOut">-</strong></div>
+      <div class="out-box" id="carryBox"><span>Carry</span><strong id="carryOut">-</strong></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn primary" onclick="calculate()">Calculate</button>
+    <button class="btn" id="undoBtn" onclick="undoLast()" disabled>Undo last</button>
+    <button class="btn" onclick="resetAll()">Reset</button>
+  </div>
+
+  <div class="lower">
+    <div class="card steps" id="stepsCard">
+      <h2>Calculation steps</h2>
+      <p>Choose the inputs and press Calculate to see each step.</p>
+    </div>
+    <div class="card">
+      <h2>Truth table</h2>
+      <table>
+        <thead><tr><th>A</th><th>B</th><th>Sum</th><th>Carry</th></tr></thead>
+        <tbody id="truthBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <div class="history-head">
+      <h2>History</h2>
+      <small id="stackInfo">Stack size: 0</small>
+    </div>
+    <ul id="historyList"><li class="empty">No calculations yet.</li></ul>
+  </div>
+
+  <footer>Half Adder: Sum = A XOR B, Carry = A AND B</footer>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
