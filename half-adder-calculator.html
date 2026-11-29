@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Half Adder Calculator</title>
+<style>
+  :root {
+    --paper: #eef2f7;
+    --panel: #ffffff;
+    --ink: #14213d;
+    --muted: #5d6b82;
+    --line: #cfd8e3;
+    --sum: #2563eb;
+    --carry: #d97706;
+    --high: #0f9d6b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, Arial, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  .page { width: 92%; max-width: 980px; margin: 0 auto; padding: 36px 0 28px; }
+
+  header h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 40px;
+    letter-spacing: -0.5px;
+  }
+  header p { color: var(--muted); margin-top: 6px; max-width: 56ch; }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 190px 1fr 190px;
+    gap: 0;
+    margin-top: 28px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .col { padding: 24px 20px; }
+  .col + .col { border-left: 1px solid var(--line); }
+  .col h2 { font-size: 15px; font-weight: 600; margin-bottom: 14px; color: var(--muted); }
+
+  .switch-row { margin-bottom: 22px; }
+  .switch-row label { display: block; font-weight: 600; margin-bottom: 8px; }
+  .bit-toggle {
+    width: 100%;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: #f6f8fb;
+    font-size: 15px; font-weight: 600; color: var(--muted);
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .bit-toggle .bit { font-size: 26px; font-variant-numeric: tabular-nums; }
+  .bit-toggle[aria-pressed="true"] {
+    background: #e5f6ef; border-color: var(--high); color: var(--high);
+  }
+  button:focus-visible { outline: 3px solid #93b4f5; outline-offset: 2px; }
+
+  .circuit-col { display: flex; flex-direction: column; justify-content: center; }
+  svg { width: 100%; height: auto; display: block; }
+  .wire { fill: none; stroke: #b4c0d0; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; transition: stroke .2s; }
+  .wire.on { stroke: var(--high); }
+  .wire.sum-on { stroke: var(--sum); }
+  .wire.carry-on { stroke: var(--carry); }
+  .gate { fill: #f6f8fb; stroke: var(--ink); stroke-width: 2.5; transition: fill .2s; }
+  .gate.sum-on { fill: #dbe7ff; }
+  .gate.carry-on { fill: #fdebcf; }
+  .gate-label { font-size: 15px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+  .pin { font-size: 15px; font-weight: 600; fill: var(--ink); }
+
+  .out-box {
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+  }
+  .out-box span { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .out-box strong { display: block; font-size: 44px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  #sumBox strong { color: var(--sum); }
+  #carryBox strong { color: var(--carry); }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .btn {
+    padding: 11px 20px; border-radius: 9px; font-size: 15px; font-weight: 600;
+    cursor: pointer; border: 1.5px solid var(--ink);
+    background: #fff; color: var(--ink);
+  }
+  .btn.primary { background: var(--ink); color: #fff; }
+  .btn:hover { opacity: .88; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  .lower { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; margin-top: 18px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+  }
+  .card h2 { font-size: 17px; margin-bottom: 12px; }
+  .steps p { margin: 6px 0; color: var(--muted); }
+  .steps b { color: var(--ink); }
+  .verdict { margin-top: 10px; font-weight: 600; color: var(--high); }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 6px; text-align: center; border-bottom: 1px solid var(--line); }
+  th { font-size: 14px; color: var(--muted); font-weight: 600; }
+  tr.current td { background: #e5f6ef; font-weight: 700; }
+
+  .history-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .history-head small { color: var(--muted); }
+  #historyList { list-style: none; margin-top: 8px; }
+  #historyList li {
+    padding: 8px 10px; border-bottom: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
+  #historyList li:first-child { background: #f1f5fb; border-radius: 6px; font-weight: 600; }
+  .empty { color: var(--muted); padding: 8px 0; }
+
+  footer { margin-top: 26px; color: var(--muted); font-size: 14px; }
+
+  @media (max-width: 760px) {
+    header h1 { font-size: 32px; }
+    .workspace { grid-template-columns: 1fr; }
+    .col + .col { border-left: none; border-top: 1px solid var(--line); }
+    .lower { grid-template-columns: 1fr; }
+    .inputs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .switch-row { margin-bottom: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>Half Adder Calculator</h1>
+    <p>Set the two input bits, press Calculate, and watch the XOR and AND gates produce the Sum and Carry.</p>
+  </header>
+
+  <div class="workspace">
+    <div class="col">
+      <h2>Inputs</h2>
+      <div class="inputs-grid">
+        <div class="switch-row">
+          <label for="btnA">Input A</label>
+          <button class="bit-toggle" id="btnA" aria-pressed="false" onclick="toggleInput(0)">
+            <span id="textA">LOW</span><span class="bit" id="bitA">0</span>
+          </button>
+        </div>
+        <div class="switch-row">
+          <label for="btnB">Input B</label>
+          <button class="bit-toggle" id="btnB" aria-pressed="false" onclick="toggleInput(1)">
+            <span id="textB">LOW</span><span class="bit" id="bitB">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col circuit-col">
+      <svg viewBox="0 0 400 250" role="img" aria-label="Half adder circuit with an XOR gate for Sum and an AND gate for Carry">
+        <!-- input wires -->
+        <path id="wA1" class="wire" d="M40,80 H90 V62 H168"/>
+        <path id="wA2" class="wire" d="M90,80 V162 H168"/>
+        <path id="wB1" class="wire" d="M40,180 H120 V198 H168"/>
+        <path id="wB2" class="wire" d="M120,180 V98 H168"/>
+        <circle cx="90" cy="80" r="4" fill="var(--ink)"/>
+        <circle cx="120" cy="180" r="4" fill="var(--ink)"/>
+        <!-- gates -->
+        <path id="xorBack" class="wire" style="stroke:var(--ink);stroke-width:2.5" d="M168,45 Q196,80 168,115"/>
+        <path id="xorGate" class="gate" d="M178,45 Q232,45 262,80 Q232,115 178,115 Q206,80 178,45 Z"/>
+        <path id="andGate" class="gate" d="M170,145 H212 A35,35 0 0 1 212,215 H170 Z"/>
+        <text class="gate-label" x="224" y="85">XOR</text>
+        <text class="gate-label" x="206" y="185">AND</text>
+        <!-- output wires -->
+        <path id="wS" class="wire" d="M262,80 H340"/>
+        <path id="wC" class="wire" d="M247,180 H340"/>
+        <!-- pin labels -->
+        <text class="pin" x="14" y="85">A</text>
+        <text class="pin" x="14" y="185">B</text>
+        <text class="pin" x="348" y="85" id="pinS">Sum</text>
+        <text class="pin" x="348" y="185" id="pinC">Carry</text>
+      </svg>
+    </div>
+
+    <div class="col">
+      <h2>Outputs</h2>
+      <div class="out-box" id="sumBox"><span>Sum</span><strong id="sumOut">-</strong></div>
+      <div class="out-box" id="carryBox"><span>Carry</span><strong id="carryOut">-</strong></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn primary" onclick="calculate()">Calculate</button>
+    <button class="btn" id="undoBtn" onclick="undoLast()" disabled>Undo last</button>
+    <button class="btn" onclick="resetAll()">Reset</button>
+  </div>
+
+  <div class="lower">
+    <div class="card steps" id="stepsCard">
+      <h2>Calculation steps</h2>
+      <p>Choose the inputs and press Calculate to see each step.</p>
+    </div>
+    <div class="card">
+      <h2>Truth table</h2>
+      <table>
+        <thead><tr><th>A</th><th>B</th><th>Sum</th><th>Carry</th></tr></thead>
+        <tbody id="truthBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <div class="history-head">
+      <h2>History</h2>
+      <small id="stackInfo">Stack size: 0</small>
+    </div>
+    <ul id="historyList"><li class="empty">No calculations yet.</li></ul>
+  </div>
+
+  <footer>Half Adder: Sum = A XOR B, Carry = A AND B</footer>
+</div>
+
+<script>
+  /* ---------- Data structures ---------- */
+
+  // Array: the two input bits. Index 0 = A, index 1 = B.
+  let inputValues = [0, 0];
+
+  // Object: the most recent calculation (null until Calculate is pressed).
+  let lastResult = null;
+
+  // Stack (array used with push/pop): every calculation, newest on top.
+  let history = [];
+
+  // Array of objects: the truth table, built once from the half adder rule.
+  function halfAdd(a, b) {
+    return { Sum: a ^ b, Carry: a & b };
+  }
+  const truthTable = [];
+  for (let a = 0; a <= 1; a++) {
+    for (let b = 0; b <= 1; b++) {
+      truthTable.push({ A: a, B: b, ...halfAdd(a, b) });
+    }
+  }
+
+  /* ---------- Helpers ---------- */
+  const $ = (id) => document.getElementById(id);
+
+  function setWire(id, on, cls) {
+    $(id).classList.remove("on", "sum-on", "carry-on");
+    if (on) $(id).classList.add(cls);
+  }
+
+  function renderTruthTable() {
+    const current = inputValues[0] * 2 + inputValues[1];   // array index of the matching row
+    $("truthBody").innerHTML = truthTable.map((row, i) =>
+      `<tr class="${i === current ? "current" : ""}">
+         <td>${row.A}</td><td>${row.B}</td><td>${row.Sum}</td><td>${row.Carry}</td></tr>`
+    ).join("");
+  }
+
+  function renderInputs() {
+    [["A", 0], ["B", 1]].forEach(([name, i]) => {
+      const v = inputValues[i];
+      $("btn" + name).setAttribute("aria-pressed", v === 1);
+      $("bit" + name).textContent = v;
+      $("text" + name).textContent = v === 1 ? "HIGH" : "LOW";
+    });
+    setWire("wA1", inputValues[0], "on"); setWire("wA2", inputValues[0], "on");
+    setWire("wB1", inputValues[1], "on"); setWire("wB2", inputValues[1], "on");
+    renderTruthTable();
+  }
+
+  function renderOutputs() {
+    const r = lastResult;
+    $("sumOut").textContent = r ? r.Sum : "-";
+    $("carryOut").textContent = r ? r.Carry : "-";
+    setWire("wS", r && r.Sum, "sum-on");
+    setWire("wC", r && r.Carry, "carry-on");
+    $("xorGate").classList.toggle("sum-on", !!(r && r.Sum));
+    $("andGate").classList.toggle("carry-on", !!(r && r.Carry));
+  }
+
+  function renderHistory() {
+    $("stackInfo").textContent = "Stack size: " + history.length;
+    $("undoBtn").disabled = history.length === 0;
+    if (history.length === 0) {
+      $("historyList").innerHTML = '<li class="empty">No calculations yet.</li>';
+      return;
+    }
+    // Read from the top of the stack downwards (newest first).
+    let html = "";
+    for (let i = history.length - 1; i >= 0; i--) {
+      const h = history[i];
+      html += `<li>A=${h.A}, B=${h.B} &rarr; Sum=${h.Sum}, Carry=${h.Carry}</li>`;
+    }
+    $("historyList").innerHTML = html;
+  }
+
+  function renderSteps() {
+    const r = lastResult;
+    if (!r) {
+      $("stepsCard").innerHTML = "<h2>Calculation steps</h2><p>Choose the inputs and press Calculate to see each step.</p>";
+      return;
+    }
+    const total = r.A + r.B;
+    const matches = truthTable[r.A * 2 + r.B].Sum === r.Sum &&
+                    truthTable[r.A * 2 + r.B].Carry === r.Carry;
+    $("stepsCard").innerHTML = `
+      <h2>Calculation steps</h2>
+      <p><b>Step 1:</b> Add the bits: ${r.A} + ${r.B} = ${total} (decimal)</p>
+      <p><b>Step 2:</b> Sum = A XOR B = ${r.A} XOR ${r.B} = ${r.Sum}</p>
+      <p><b>Step 3:</b> Carry = A AND B = ${r.A} AND ${r.B} = ${r.Carry}</p>
+      <p><b>Step 4:</b> Combine as Carry Sum = ${r.Carry}${r.Sum} (binary) = ${total} (decimal)</p>
+      <p class="verdict">${matches ? "Result matches the truth table." : "Result does not match the truth table."}</p>`;
+  }
+
+  /* ---------- Actions ---------- */
+  function toggleInput(index) {
+    inputValues[index] = 1 - inputValues[index];   // flip 0 <-> 1 in the array
+    lastResult = null;                              // inputs changed, old result is stale
+    renderInputs(); renderOutputs(); renderSteps();
+  }
+
+  function calculate() {
+    const A = inputValues[0];
+    const B = inputValues[1];
+    const out = halfAdd(A, B);
+
+    lastResult = { A: A, B: B, Sum: out.Sum, Carry: out.Carry };
+    history.push({ ...lastResult });                // push onto the stack
+
+    renderOutputs(); renderSteps(); renderHistory();
+  }
+
+  function undoLast() {
+    if (history.length === 0) return;
+    history.pop();                                  // remove the top of the stack
+    if (history.length > 0) {
+      const top = history[history.length - 1];      // peek at the new top
+      inputValues = [top.A, top.B];
+      lastResult = { ...top };
+    } else {
+      inputValues = [0, 0];
+      lastResult = null;
+    }
+    renderInputs(); renderOutputs(); renderSteps(); renderHistory();
+  }
+
+  function resetAll() {
+    inputValues = [0, 0];
+    lastResult = null;
+    history = [];                                   // empty the stack
+    renderInputs(); renderOutputs(); renderSteps(); renderHistory();
+  }
+
+  resetAll();
+</script>
+</body>
+</html>
